@@ -37,10 +37,7 @@ extension VideoPlayer.PlaybackControls {
 
             let action = VideoPlayerSkipAction.resolve(
                 at: seconds,
-                runtime: manager.item.runtime,
-                segments: manager.playbackItem?.mediaSegments ?? [],
-                hasNextItem: manager.queue?.nextItem != nil,
-                isUpNextPresented: containerState.isPresentingUpNext
+                segments: manager.playbackItem?.mediaSegments ?? []
             )
 
             set(action: action)
@@ -84,6 +81,9 @@ extension VideoPlayer.PlaybackControls {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
+            // Ideal height only, so a sibling growing into the overlay stack's
+            // slack can't compress the pill out of view
+            .fixedSize(horizontal: false, vertical: true)
             .animation(.easeInOut(duration: 0.3), value: containerState.activeSkipAction)
             .onReceive(manager.secondsBox.$value) { evaluate(seconds: $0) }
             .onReceive(manager.$playbackItem) { _ in

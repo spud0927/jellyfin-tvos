@@ -255,6 +255,33 @@ extension VideoPlayer {
                 true
             }
         }
+
+        /// Refuses vertical focus moves while the transport bar owns up and down.
+        ///
+        /// Swallowing the press in `pressesBegan` is not enough. The focus engine
+        /// resolves the move *before* the press reaches the responder chain, so
+        /// the handler runs with the supplement row already up and its own guard
+        /// then fails. Nothing at press level can prevent that; this is the only
+        /// place the move can be refused.
+        ///
+        /// Two exemptions. A presented supplement keeps its moves — up out of it
+        /// through the focus boundary is the way back to the transport bar, and
+        /// its content needs up and down internally. And the row asking for focus
+        /// is exempt, which is how holding down opens it.
+        override func shouldUpdateFocus(in context: UIFocusUpdateContext) -> Bool {
+            let isVertical = context.focusHeading.contains(.up)
+                || context.focusHeading.contains(.down)
+
+            if isVertical,
+               containerState.isPresentingOverlay,
+               !containerState.isPresentingSupplement,
+               !containerState.isSupplementRowFocusRequested
+            {
+                return false
+            }
+
+            return super.shouldUpdateFocus(in: context)
+        }
         #endif
 
         private lazy var playerViewController: HostingController<AnyView> = {
@@ -901,8 +928,6 @@ extension VideoPlayer {
             case let .skipIntro(to: end):
                 manager.proxy?.setSeconds(end)
                 containerState.timer.poke()
-            case .nextEpisode:
-                playUpNextNow()
             }
 
             return true

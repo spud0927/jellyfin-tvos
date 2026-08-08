@@ -21,6 +21,9 @@ struct VideoPlayerSettingsView: View {
 
     // MARK: - Button Defaults
 
+    // tvOS has no toolbar and no configurable jump interval — its jump
+    // distances are fixed, see `VideoPlayerJumpDistance`.
+    #if os(iOS)
     @Default(.VideoPlayer.jumpBackwardInterval)
     private var jumpBackwardLength
     @Default(.VideoPlayer.jumpForwardInterval)
@@ -29,6 +32,7 @@ struct VideoPlayerSettingsView: View {
     private var barActionButtons
     @Default(.VideoPlayer.menuActionButtons)
     private var menuActionButtons
+    #endif
 
     // MARK: - Resume Defaults
 
@@ -85,9 +89,9 @@ struct VideoPlayerSettingsView: View {
         Form(systemImage: "tv") {
             #if os(iOS)
             gestureSettings
-            #endif
 
             buttonSettings
+            #endif
 
             resumeSettings
 
@@ -129,6 +133,7 @@ struct VideoPlayerSettingsView: View {
 
     // MARK: - Button Settings
 
+    #if os(iOS)
     @ViewBuilder
     private var buttonSettings: some View {
         Section(L10n.buttons) {
@@ -155,6 +160,7 @@ struct VideoPlayerSettingsView: View {
             }
         }
     }
+    #endif
 
     // MARK: - Resume Settings
 

@@ -89,6 +89,16 @@ final class MediaPlayerManager: ViewModel {
         case stopped
     }
 
+    /// How far short of the runtime a reported position still counts as a
+    /// natural end of playback.
+    ///
+    /// VLC's last position report lands short of the item runtime — measured at
+    /// 1.35s on a real episode, and worse on a file whose tail decodes badly —
+    /// so a one second window missed every time and autoplay silently stopped
+    /// instead of advancing. Wide enough to absorb that, narrow enough that a
+    /// spurious `ended` from a seek or a stream error mid-item is still ignored.
+    static let naturalEndTolerance: Duration = .seconds(5)
+
     /// A status indicating the player's request for media playback.
     enum PlaybackRequestStatus {
 
@@ -259,7 +269,7 @@ final class MediaPlayerManager: ViewModel {
         // is verifiable by given seconds being near item runtime.
         // VLC proxy will send ended early.
         if let runtime = item.runtime {
-            let isNearEnd = (runtime - seconds) <= .seconds(1)
+            let isNearEnd = (runtime - seconds) <= Self.naturalEndTolerance
 
             guard isNearEnd else {
                 // If not near end, ignore.

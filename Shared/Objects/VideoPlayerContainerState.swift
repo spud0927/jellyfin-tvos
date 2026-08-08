@@ -95,6 +95,12 @@ class VideoPlayerContainerState: ObservableObject {
             } else {
                 isGuestSupplement = false
                 timer.poke()
+
+                #if os(tvOS)
+                // The request is spent once the row is gone; leaving it set
+                // would keep the vertical focus block disabled
+                isSupplementRowFocusRequested = false
+                #endif
             }
         }
     }
@@ -157,6 +163,24 @@ class VideoPlayerContainerState: ObservableObject {
     /// Set when the pill is dismissed with Menu, so it stays gone for the
     /// rest of the item rather than coming back on the next tick.
     var isSkipDismissed: Bool = false
+
+    /// Press accumulation for the up/down long jumps. Separate from
+    /// `jumpProgressObserver`, which the left/right ladder uses, so mixing the
+    /// two axes doesn't reset either session.
+    let longJumpProgressObserver: JumpProgressObserver = .init()
+
+    /// How much of the current left/right session has already been seeked, so
+    /// a press landing after an earlier jump executed only moves the
+    /// remainder. Cleared whenever a session starts.
+    var appliedLadderJump: Duration = .zero
+
+    /// As above, for the up/down session.
+    var appliedLongJump: Duration = .zero
+
+    /// Set to move focus into the supplement row without a press, which is how
+    /// holding down reaches the supplements now that a tap seeks instead.
+    @Published
+    var isSupplementRowFocusRequested: Bool = false
 
     var scrubOriginSeconds: Duration?
 

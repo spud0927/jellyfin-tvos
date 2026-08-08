@@ -215,6 +215,26 @@ extension VideoPlayer.UIVideoPlayerContainerViewController {
                     containerState.select(supplement: nil)
                 }
             }
+            #if os(tvOS)
+            // Holding down asks for the row rather than pressing into it, so
+            // take focus here and let the handler above present the supplement
+            // — the same order a press produces.
+            .backport
+                .onChange(of: containerState.isSupplementRowFocusRequested) { _, requested in
+                    guard requested else { return }
+
+                    // Nothing to focus if every supplement is turned off
+                    guard let target = defaultTabFocus else {
+                        containerState.isSupplementRowFocusRequested = false
+                        return
+                    }
+
+                    // Left set until the supplement is dismissed: it's what
+                    // exempts this move from the vertical focus block in
+                    // `shouldUpdateFocus`, and the move lands asynchronously.
+                    focusedElement = target
+                }
+            #endif
             #if os(iOS)
             .environment(
                 \.panAction,

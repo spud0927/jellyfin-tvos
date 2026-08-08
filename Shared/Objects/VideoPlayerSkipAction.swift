@@ -11,20 +11,20 @@ import JellyfinAPI
 
 /// A skip offered to the viewer during playback, shown as a pill in the
 /// bottom corner and taken by pressing select or play.
+///
+/// Only intros. Advancing to the next episode used to be offered here too,
+/// during the credits, but a bare "Next Episode" pill gave no idea what was
+/// coming — so that moved onto `UpNextCard`, which already had the artwork and
+/// the title, and now carries the action alongside them.
 enum VideoPlayerSkipAction: Equatable {
 
     /// Inside an intro the server has tagged. Seeks to the end of it.
     case skipIntro(to: Duration)
 
-    /// The credits are rolling and something is queued behind them.
-    case nextEpisode
-
     var displayTitle: String {
         switch self {
         case .skipIntro:
             L10n.skipIntro
-        case .nextEpisode:
-            L10n.nextEpisode
         }
     }
 
@@ -32,47 +32,24 @@ enum VideoPlayerSkipAction: Equatable {
         switch self {
         case .skipIntro:
             "forward.fill"
-        case .nextEpisode:
-            "forward.end.fill"
         }
     }
 }
 
 extension VideoPlayerSkipAction {
 
-    /// How far before the end the credits are assumed to start when the
-    /// server has no outro segment for the item.
-    static let creditsFallbackLeadTime: Duration = .seconds(120)
-
     /// Decides which skip, if any, applies at a given point in playback.
     ///
     /// Kept free of view state so the windows can be tested directly.
     static func resolve(
         at seconds: Duration,
-        runtime: Duration?,
-        segments: [MediaSegmentDto],
-        hasNextItem: Bool,
-        isUpNextPresented: Bool
+        segments: [MediaSegmentDto]
     ) -> VideoPlayerSkipAction? {
 
-        // The up next card takes over from here and offers the same jump
-        guard !isUpNextPresented else { return nil }
+        guard let intro = segments.first(where: { $0.type == .intro && $0.contains(seconds) }),
+              let end = intro.endSeconds
+        else { return nil }
 
-        if let intro = segments.first(where: { $0.type == .intro && $0.contains(seconds) }),
-           let end = intro.endSeconds
-        {
-            return .skipIntro(to: end)
-        }
-
-        guard hasNextItem, let runtime, runtime > .zero else { return nil }
-
-        let creditsStart = segments
-            .first { $0.type == .outro }?
-            .startSeconds
-            ?? runtime - creditsFallbackLeadTime
-
-        guard seconds >= creditsStart, seconds < runtime else { return nil }
-
-        return .nextEpisode
+        return .skipIntro(to: end)
     }
 }

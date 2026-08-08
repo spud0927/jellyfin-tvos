@@ -6,17 +6,11 @@
 // Copyright (c) 2026 Jellyfin & Jellyfin Contributors
 //
 
-import Defaults
 import SwiftUI
 
 extension VideoPlayer {
 
     struct PlaybackControls: View {
-
-        @Default(.VideoPlayer.jumpBackwardInterval)
-        var jumpBackwardInterval
-        @Default(.VideoPlayer.jumpForwardInterval)
-        var jumpForwardInterval
 
         @EnvironmentObject
         var containerState: VideoPlayerContainerState
@@ -34,7 +28,13 @@ extension VideoPlayer {
         @State
         var isSpeedBoosting: Bool = false
         @State
-        var pendingJumpWork: DispatchWorkItem?
+        var supplementHoldTimer: Timer?
+        @State
+        var didOpenSupplementOnHold: Bool = false
+        @State
+        var pendingLadderJumpWork: DispatchWorkItem?
+        @State
+        var pendingLongJumpWork: DispatchWorkItem?
 
         var body: some View {
             VStack(spacing: 30) {
@@ -45,13 +45,8 @@ extension VideoPlayer {
 
                 SkipPill()
 
-                Toolbar()
-                    .isVisible(
-                        containerState.isPresentingOverlay &&
-                            !containerState.isScrubbing &&
-                            !containerState.isPresentingSupplement
-                    )
-                    .disabled(containerState.isPresentingSupplement)
+                // No toolbar: up is a jump now, and nothing else reaches a row
+                // above the transport bar
 
                 PlaybackProgress()
                     .focused($isPlaybackProgressFocused)
@@ -87,6 +82,19 @@ extension VideoPlayer {
                     containerState.isPresentingOverlay = true
                 }
             }
+            .onChange(of: manager.state) { _, newValue in
+                // The slider is disabled while the item loads, so it can't
+                // accept focus and the request `onFirstAppear` makes is dropped.
+                // Nothing asked again once it could land, which left the
+                // transport bar unfocused for the whole first item.
+                guard newValue == .playback,
+                      containerState.isPresentingOverlay,
+                      !containerState.isPresentingSupplement
+                else { return }
+
+                containerState.isProgressBarFocused = true
+                isPlaybackProgressFocused = true
+            }
             .onReceive(containerState.containerView?.onPressEvent ?? .init()) { press in
                 handlePressEvent(press)
             }
@@ -97,7 +105,28 @@ extension VideoPlayer {
                     if isSpeedBoosting {
                         stopSpeedBoost()
                     }
+
+                    // A hold that opened the row caused this unfocus, and its
+                    // release still has to find the latch set. Any other way of
+                    // losing focus mid-hold has to drop the timer, or it fires
+                    // later and yanks focus into the row out of nowhere.
+                    if supplementHoldTimer != nil, !didOpenSupplementOnHold {
+                        stopSupplementHold()
+                    }
                 }
+            }
+            .onChange(of: manager.item.id) { _, _ in
+                // A queued jump outlives the item it was scheduled against
+                cancelPendingJumps()
+            }
+            .onDisappear {
+                cancelPendingJumps()
+
+                speedBoostTimer?.invalidate()
+                speedBoostTimer = nil
+                supplementHoldTimer?.invalidate()
+                supplementHoldTimer = nil
+                didOpenSupplementOnHold = false
             }
         }
     }

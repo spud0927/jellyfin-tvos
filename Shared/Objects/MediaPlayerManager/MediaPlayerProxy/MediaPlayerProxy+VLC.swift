@@ -63,7 +63,15 @@ class VLCMediaPlayerProxy: VideoMediaPlayerProxy,
     }
 
     func jumpBackward(_ seconds: Duration) {
-        vlcUIProxy.jumpBackward(seconds)
+        let target: Duration = if let current = manager?.seconds {
+            min(seconds, max(.zero, current))
+        } else {
+            seconds
+        }
+
+        guard target > .zero else { return }
+
+        vlcUIProxy.jumpBackward(target)
     }
 
     func setRate(_ rate: Float) {
