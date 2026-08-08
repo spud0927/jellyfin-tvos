@@ -11,6 +11,7 @@ import FactoryKit
 import Foundation
 import JellyfinAPI
 import KeychainSwift
+import Logging
 import Pulse
 import UIKit
 
@@ -30,7 +31,10 @@ extension UserState {
     var accessToken: String {
         get {
             guard let accessToken = Container.shared.keychainService().get("\(id)-accessToken") else {
-                assertionFailure("access token missing in keychain")
+                // A miss here is recoverable — the request 401s and the user is
+                // sent back to sign in. Trapping on it only breaks debug builds,
+                // which is how the socket manager's early connect crashed on launch.
+                Logger.swiftfin().warning("access token missing in keychain")
                 return ""
             }
 
