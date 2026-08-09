@@ -214,6 +214,13 @@ private struct BaseItemDtoPosterContextMenu: View {
             }
         }
 
+        if let shuffleSource = item.shuffleSource {
+            ShuffleAllButton(
+                source: shuffleSource,
+                displayTitle: item.displayTitle
+            )
+        }
+
         if item.canBePlayed {
             Button(isPlayed ? L10n.markAsUnplayed : L10n.markAsPlayed, systemImage: isPlayed ? "circle" : "checkmark.circle") {
                 Task {

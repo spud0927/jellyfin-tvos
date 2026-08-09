@@ -316,6 +316,19 @@ struct GenreLibraryElement: Displayable, Hashable, Identifiable, LibraryElement,
             .lineLimit(1, reservesSpace: true)
     }
 
+    /// Built from the genre, never from `posterItem`. The artwork is on loan; its
+    /// owner's menu is not, or long-pressing Drama would offer to mark some
+    /// unrelated film as watched.
+    @ViewBuilder
+    var posterContextMenu: some View {
+        if let genreID = genre.id {
+            ShuffleAllButton(
+                source: .genre(id: genreID),
+                displayTitle: displayTitle
+            )
+        }
+    }
+
     func libraryDidSelectElement(
         router: Router.Wrapper,
         in namespace: Namespace.ID
