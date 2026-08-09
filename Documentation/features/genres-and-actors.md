@@ -96,13 +96,21 @@ only ids that sweep saw. Credits are matched on the same roles the library asked
 who *directed* a film but only *acted* in television is television-only as far as this grid is
 concerned.
 
-Two things worth knowing before changing it:
+Three things worth knowing before changing it:
 
-- **It is cached for ten minutes**, the same as `ResolvedGenres` and for the same reason. The
-  sweep is the entire film library with its cast attached, which is far too much to pay for on
-  every visit to a tab that is otherwise one request.
-- **It fails open.** An empty result set is treated as "no filter" rather than "no actors", so a
-  request that fell over shows too many people rather than an empty grid.
+- **It runs at launch**, from the same `MainTabView.onFirstAppear` as the genre poster prefetch,
+  and for the same reason: the sweep is the entire film library with its casts attached, and run
+  on tab open it is the slow part of opening Actors. `PeopleLibrary.Environment.actors` is
+  defined once so the prefetch and the grid cannot drift — warming a different set than the grid
+  reads is a silent miss that looks exactly like the prefetch not running.
+- **After the first resolve, the grid never blocks again.** Past the ten minute lifetime a stale
+  entry is still served as it stands and refreshed behind the reader, so a newly added film's
+  actors appear a few minutes late rather than the tab stalling. Concurrent sweeps are deduped
+  through an in-flight task, so opening Actors while the launch prefetch is still running waits
+  on that one instead of starting a second.
+- **It fails open.** An empty result set is treated as "no filter" rather than "no actors", and a
+  failed refresh leaves the previous entry standing, so a request that fell over shows too many
+  people rather than an empty grid.
 
 ### `MinimumFields` drags `mediaSources`
 

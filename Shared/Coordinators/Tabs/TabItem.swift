@@ -128,13 +128,7 @@ extension TabItem {
         ) {
             PagingLibraryView(
                 library: PeopleLibrary(
-                    environment: .init(
-                        personTypes: [.actor],
-                        // Anyone whose only acting credits are television is
-                        // left out. Everything that isn't a series counts, so a
-                        // film-only or video-only actor still appears.
-                        appearsInItemTypes: [.movie, .musicVideo, .video]
-                    ),
+                    environment: .actors,
                     parent: .init(displayTitle: L10n.actors, id: "actors")
                 )
             )

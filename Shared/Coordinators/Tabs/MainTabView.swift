@@ -101,14 +101,20 @@ struct MainTabView: View {
             FocusedPosterCinematicBackgroundView()
         }
         .onFirstAppear {
-            // Genre tiles wear artwork borrowed from other items, so the tab has
-            // nothing to show until those images land. Pull them while the home
-            // page is being read.
+            // Both tabs need work done before they can draw anything, and both
+            // pieces are far cheaper to pay for while the home page is being
+            // read than while someone is waiting on a grid.
             guard let userSession = Container.shared.currentUserSession() else { return }
 
+            // Genre tiles wear artwork borrowed from other items, so the tab
+            // has nothing to show until those images land.
             Task {
                 await GenresLibrary.prefetchPosters(userSession: userSession)
             }
+
+            // The Actors grid is filtered against a sweep of the film library's
+            // casts, which is the slow part of opening that tab.
+            PeopleLibrary.prefetchCredits(userSession: userSession)
         }
         #endif
     }

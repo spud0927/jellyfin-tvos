@@ -29,6 +29,21 @@ struct PeopleLibrary: BaseItemKindLibrary {
         static var `default`: Self {
             .init()
         }
+
+        /// The Actors tab's filter.
+        ///
+        /// Defined once because the launch prefetch and the grid have to agree:
+        /// warming a different set than the grid reads is a silent miss that
+        /// looks exactly like the prefetch not running.
+        static var actors: Self {
+            .init(
+                personTypes: [.actor],
+                // Anyone whose only acting credits are television is left out.
+                // Everything that isn't a series counts, so a film-only or
+                // video-only actor still appears.
+                appearsInItemTypes: [.movie, .musicVideo, .video]
+            )
+        }
     }
 
     /// `/Persons` takes no start index, so the server can only ever
@@ -91,6 +106,29 @@ struct PeopleLibrary: BaseItemKindLibrary {
 
         return people.filter { $0.id.map(credited.contains) ?? false }
     }
+
+    /// Warms the credit sweep the Actors grid filters against.
+    ///
+    /// The sweep is the whole film library with its casts attached — far too
+    /// much to run while someone is waiting on a grid. Done at launch it is
+    /// finished long before the tab is opened, and the grid then costs the one
+    /// `/Persons` request it would have cost anyway.
+    ///
+    /// Low priority on purpose: nothing is blocked on it, and it should not
+    /// compete with the home page it launches behind.
+    @MainActor
+    static func prefetchCredits(
+        environment: Environment = .actors,
+        userSession: UserSession
+    ) {
+        guard environment.appearsInItemTypes.isNotEmpty else { return }
+
+        CreditedPeople.warm(
+            inItemTypes: environment.appearsInItemTypes,
+            asPersonTypes: environment.personTypes,
+            userSession: userSession
+        )
+    }
 }
 
 /// Who is credited in which kinds of item.
@@ -101,19 +139,41 @@ struct PeopleLibrary: BaseItemKindLibrary {
 /// items and read the credits off them.
 ///
 /// That sweep is the whole movie library with its cast attached, which is far
-/// too much to pay for on every visit to a tab that is otherwise one request.
-/// Cached for the same ten minutes `ResolvedGenres` uses, and for the same
-/// reason: casts do not change between two visits to a grid.
+/// too much to run while someone is waiting on a grid. It is started at launch
+/// by `PeopleLibrary.prefetchCredits` and only ever waited on if that hasn't
+/// finished — or didn't happen.
+///
+/// Once anything has been resolved the grid never blocks again: a stale entry
+/// is served as it stands and refreshed behind the reader. Casts don't change
+/// between two visits to a grid, and a newly added film showing its actors a
+/// few minutes late is a far better trade than a grid that stalls.
 @MainActor
 private enum CreditedPeople {
 
+    /// After this an entry is still served, but a refresh is started behind it.
     private static let lifetime: TimeInterval = 600
 
     private static var cache: [Key: (ids: Set<String>, resolvedAt: Date)] = [:]
 
+    /// Sweeps already running, so a tab opened while the launch prefetch is
+    /// still going waits on that one rather than starting a second.
+    private static var inFlight: [Key: Task<Set<String>, Never>] = [:]
+
     private struct Key: Hashable {
         let itemTypes: [BaseItemKind]
         let personTypes: [PersonKind]
+    }
+
+    static func warm(
+        inItemTypes itemTypes: [BaseItemKind],
+        asPersonTypes personTypes: [PersonKind],
+        userSession: UserSession
+    ) {
+        let key = Key(itemTypes: itemTypes, personTypes: personTypes)
+
+        guard cache[key] == nil else { return }
+
+        _ = sweep(for: key, userSession: userSession)
     }
 
     static func ids(
@@ -123,21 +183,49 @@ private enum CreditedPeople {
     ) async -> Set<String> {
         let key = Key(itemTypes: itemTypes, personTypes: personTypes)
 
-        if let cached = cache[key],
-           Date.now.timeIntervalSince(cached.resolvedAt) < lifetime
-        {
+        if let cached = cache[key] {
+            if Date.now.timeIntervalSince(cached.resolvedAt) >= lifetime {
+                _ = sweep(for: key, userSession: userSession)
+            }
+
             return cached.ids
         }
 
-        guard let ids = try? await fetchIDs(
-            inItemTypes: itemTypes,
-            asPersonTypes: personTypes,
-            userSession: userSession
-        ) else { return [] }
+        return await sweep(for: key, userSession: userSession).value
+    }
 
-        cache[key] = (ids, .now)
+    /// The running sweep for `key`, starting one if there isn't one.
+    private static func sweep(
+        for key: Key,
+        userSession: UserSession
+    ) -> Task<Set<String>, Never> {
+        if let existing = inFlight[key] {
+            return existing
+        }
 
-        return ids
+        // Low priority because the launch prefetch has nothing waiting on it.
+        // A grid that ends up awaiting this escalates it on its own.
+        let task = Task(priority: .utility) { @MainActor in
+            defer { inFlight[key] = nil }
+
+            guard let ids = try? await fetchIDs(
+                inItemTypes: key.itemTypes,
+                asPersonTypes: key.personTypes,
+                userSession: userSession
+            ) else {
+                // Leave any previous entry standing rather than caching a
+                // failure — a stale answer beats an empty grid.
+                return cache[key]?.ids ?? []
+            }
+
+            cache[key] = (ids, .now)
+
+            return ids
+        }
+
+        inFlight[key] = task
+
+        return task
     }
 
     private static func fetchIDs(
