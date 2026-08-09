@@ -36,7 +36,7 @@ struct SettingsView: View {
     // MARK: - Body
 
     var body: some View {
-        Form(image: .reefyLogo) {
+        Form(image: .jellyfinBlobBlue) {
             serverSection
             videoPlayerSection
             customizeSection

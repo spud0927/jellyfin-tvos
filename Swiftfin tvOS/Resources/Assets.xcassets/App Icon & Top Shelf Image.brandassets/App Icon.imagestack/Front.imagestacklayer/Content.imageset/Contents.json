@@ -1,12 +1,12 @@
 {
   "images" : [
     {
-      "filename" : "400x240-front.png",
+      "filename" : "216.png",
       "idiom" : "tv",
       "scale" : "1x"
     },
     {
-      "filename" : "800x480-front.png",
+      "filename" : "Webp.net-resizeimage-2.png",
       "idiom" : "tv",
       "scale" : "2x"
     }

@@ -45,7 +45,7 @@ struct SplitLoginWindowView<Leading: View, Trailing: View>: View {
         }
         .toolbar {
             ToolbarItem(placement: .principal) {
-                Image(uiImage: .reefyLogo)
+                Image(uiImage: .jellyfinBlobBlue)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .frame(width: UIDevice.isTV ? 100 : 30)

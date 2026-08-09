@@ -15,13 +15,13 @@ struct AboutAppView: View {
     private var router
 
     var body: some View {
-        Form(image: .reefyLogo) {
+        Form(image: .jellyfinBlobBlue) {
 
             #if os(iOS)
             Section {
                 VStack(alignment: .center, spacing: 10) {
 
-                    Image(.reefyLogo)
+                    Image(.jellyfinBlobBlue)
                         .resizable()
                         .aspectRatio(1, contentMode: .fit)
                         .frame(height: 150)

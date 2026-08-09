@@ -57,7 +57,7 @@ struct AppSettingsView: View {
     }
 
     var body: some View {
-        Form(image: .reefyLogo) {
+        Form(image: .jellyfinBlobBlue) {
 
             Section(L10n.swiftfin) {
                 ChevronButton(L10n.about) {

@@ -1,22 +1,22 @@
 {
   "images" : [
     {
-      "filename" : "top-shelf-wide-2320x720.png",
+      "filename" : "top shelf.png",
       "idiom" : "tv",
       "scale" : "1x"
     },
     {
-      "filename" : "top-shelf-wide-4640x1440.png",
+      "filename" : "Untitled-1.png",
       "idiom" : "tv",
       "scale" : "2x"
     },
     {
-      "filename" : "top-shelf-wide-2320x720.png",
+      "filename" : "top shelf-1.png",
       "idiom" : "tv-marketing",
       "scale" : "1x"
     },
     {
-      "filename" : "top-shelf-wide-4640x1440.png",
+      "filename" : "Untitled-2.png",
       "idiom" : "tv-marketing",
       "scale" : "2x"
     }
