@@ -15,6 +15,7 @@ struct PosterGroup<Library: PagingLibrary>: ContentGroup where Library.Element: 
     let library: Library
     let posterDisplayType: PosterDisplayType
     let posterSize: PosterDisplayType.Size
+    let refreshOnReappear: Bool
     let viewModel: PagingLibraryViewModel<Library>
 
     let _viewContext: ViewContext?
@@ -28,6 +29,7 @@ struct PosterGroup<Library: PagingLibrary>: ContentGroup where Library.Element: 
         library: Library,
         posterDisplayType: PosterDisplayType = .portrait,
         posterSize: PosterDisplayType.Size = .small,
+        refreshOnReappear: Bool = false,
         _viewContext: ViewContext? = nil
     ) {
         self.displayTitle = library.parent.displayTitle
@@ -35,6 +37,7 @@ struct PosterGroup<Library: PagingLibrary>: ContentGroup where Library.Element: 
         self.library = library
         self.posterDisplayType = posterDisplayType
         self.posterSize = posterSize
+        self.refreshOnReappear = refreshOnReappear
         self.viewModel = .init(library: library, pageSize: 20)
         self._viewContext = _viewContext
     }
@@ -46,5 +49,10 @@ struct PosterGroup<Library: PagingLibrary>: ContentGroup where Library.Element: 
             group: self
         )
         .withViewContext(_viewContext ?? .init())
+        .sinceLastDisappear { _ in
+            guard refreshOnReappear else { return }
+
+            viewModel.background.refresh()
+        }
     }
 }

@@ -19,6 +19,19 @@ struct DefaultContentGroupProvider: ContentGroupProvider {
     let displayTitle: String = L10n.home
     let id: String = "default-content-group-provider"
 
+    /// The library that gets a randomized row, reshuffled on every visit to the home page.
+    private static let randomRowLibraryName = "Stuff"
+
+    /// tvOS home rows show four cards: for landscape posters `medium` only widens the cards,
+    /// dropping the row from five columns to four. It requests the same image width as `small`.
+    private static var homeRowPosterSize: PosterDisplayType.Size {
+        #if os(tvOS)
+        .medium
+        #else
+        .small
+        #endif
+    }
+
     /// Libraries that get a "Latest in ..." row.
     ///
     /// tvOS omits tv shows: series are reached from their own tab, and the row duplicated
@@ -93,13 +106,31 @@ struct DefaultContentGroupProvider: ContentGroupProvider {
         }
         #endif
 
-        userViews
-            .map(LatestInLibrary.init)
-            .map {
+        userViews.flatMap { library -> [any ContentGroup] in
+            var groups: [any ContentGroup] = [
                 PosterGroup(
-                    library: $0,
-                    posterDisplayType: .landscape
+                    library: LatestInLibrary(library: library),
+                    posterDisplayType: .landscape,
+                    posterSize: Self.homeRowPosterSize
+                ),
+            ]
+
+            #if os(tvOS)
+            // The randomized row sits directly below its library's "Latest ..." row.
+            if library.name?.localizedCaseInsensitiveCompare(Self.randomRowLibraryName) == .orderedSame {
+                groups.append(
+                    PosterGroup(
+                        id: "random-\(library.id ?? Self.randomRowLibraryName)",
+                        library: RandomInLibrary(library: library),
+                        posterDisplayType: .landscape,
+                        posterSize: Self.homeRowPosterSize,
+                        refreshOnReappear: true
+                    )
                 )
             }
+            #endif
+
+            return groups
+        }
     }
 }
