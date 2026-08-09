@@ -38,7 +38,7 @@ extension BaseItemDto: LibraryElement {
                 in: namespace
             )
         default:
-            router.route(to: .item(item: self), in: namespace)
+            didSelect(router: router, in: namespace)
         }
     }
 
