@@ -33,11 +33,8 @@ struct MainTabView: View {
         #else
         TabCoordinator {
             TabItem.contentGroup(provider: DefaultContentGroupProvider())
-            TabItem.library(
-                title: L10n.collections,
-                systemName: "film.stack",
-                filters: .init(itemTypes: [.boxSet])
-            )
+            TabItem.genres
+            TabItem.actors
             TabItem.library(
                 title: L10n.tvShowsCapitalized,
                 systemName: "tv",
@@ -48,7 +45,6 @@ struct MainTabView: View {
                 systemName: "film",
                 filters: .init(itemTypes: [.movie])
             )
-            TabItem.media
             TabItem.settings
         }
         #endif
@@ -103,6 +99,16 @@ struct MainTabView: View {
         #if os(tvOS)
         .background(alignment: .top) {
             FocusedPosterCinematicBackgroundView()
+        }
+        .onFirstAppear {
+            // Genre tiles wear artwork borrowed from other items, so the tab has
+            // nothing to show until those images land. Pull them while the home
+            // page is being read.
+            guard let userSession = Container.shared.currentUserSession() else { return }
+
+            Task {
+                await GenresLibrary.prefetchPosters(userSession: userSession)
+            }
         }
         #endif
     }

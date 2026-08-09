@@ -120,6 +120,37 @@ extension TabItem {
         }
     }
 
+    static var actors: TabItem {
+        TabItem(
+            id: "actors",
+            title: L10n.actors,
+            systemImage: "person.2.fill"
+        ) {
+            PagingLibraryView(
+                library: PeopleLibrary(
+                    environment: .init(personTypes: [.actor]),
+                    parent: .init(displayTitle: L10n.actors, id: "actors")
+                )
+            )
+            .if(UIDevice.isTV) { view in
+                view.toolbar(.hidden, for: .navigationBar)
+            }
+        }
+    }
+
+    static var genres: TabItem {
+        TabItem(
+            id: "genres",
+            title: L10n.genres,
+            systemImage: "theatermasks.fill"
+        ) {
+            PagingLibraryView(library: GenresLibrary())
+                .if(UIDevice.isTV) { view in
+                    view.toolbar(.hidden, for: .navigationBar)
+                }
+        }
+    }
+
     static var media: TabItem {
         TabItem(
             id: "media",
