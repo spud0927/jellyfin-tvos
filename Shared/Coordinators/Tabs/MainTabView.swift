@@ -34,6 +34,11 @@ struct MainTabView: View {
         TabCoordinator {
             TabItem.contentGroup(provider: DefaultContentGroupProvider())
             TabItem.library(
+                title: L10n.collections,
+                systemName: "film.stack",
+                filters: .init(itemTypes: [.boxSet])
+            )
+            TabItem.library(
                 title: L10n.tvShowsCapitalized,
                 systemName: "tv",
                 filters: .init(itemTypes: [.series])
@@ -43,7 +48,6 @@ struct MainTabView: View {
                 systemName: "film",
                 filters: .init(itemTypes: [.movie])
             )
-            TabItem.search
             TabItem.media
             TabItem.settings
         }

@@ -19,6 +19,27 @@ struct DefaultContentGroupProvider: ContentGroupProvider {
     let displayTitle: String = L10n.home
     let id: String = "default-content-group-provider"
 
+    /// Libraries that get a "Latest in ..." row.
+    ///
+    /// tvOS omits tv shows: series are reached from their own tab, and the row duplicated
+    /// what the cinematic selection at the top of the page was already surfacing.
+    private static var latestInLibraryCollectionTypes: [CollectionType] {
+        #if os(tvOS)
+        [
+            .homevideos,
+            .movies,
+            .musicvideos,
+        ]
+        #else
+        [
+            .homevideos,
+            .movies,
+            .musicvideos,
+            .tvshows,
+        ]
+        #endif
+    }
+
     func makeGroups(environment: Empty) async throws -> [any ContentGroup] {
         guard let userSession else { return [] }
         let parameters = Paths.GetUserViewsParameters(userID: userSession.user.id)
@@ -28,12 +49,7 @@ struct DefaultContentGroupProvider: ContentGroupProvider {
 
         let resolvedUserViews = (userViews.value.items ?? []).subtracting(excludedLibraryIDs, using: \.id)
             .intersecting(
-                [
-                    .homevideos,
-                    .movies,
-                    .musicvideos,
-                    .tvshows,
-                ],
+                Self.latestInLibraryCollectionTypes,
                 using: \.collectionType
             )
 
@@ -43,13 +59,14 @@ struct DefaultContentGroupProvider: ContentGroupProvider {
     @ContentGroupBuilder
     private func _makeGroups(userViews: [BaseItemDto]) -> [any ContentGroup] {
 
+        // tvOS shows only the cinematic selection above the "Latest in ..." rows. The
+        // recently added library is still built because the selection falls back to it
+        // when nothing is in progress, it just no longer gets a row of its own.
         #if os(tvOS)
-        let cinematicSelectionContentGroup = CinematicSelectionContentGroup(
+        CinematicSelectionContentGroup(
             resumeLibrary: ResumeItemsLibrary(mediaTypes: [.video]),
             recentlyAddedLibrary: RecentlyAddedLibrary()
         )
-
-        cinematicSelectionContentGroup
         #else
         PosterGroup(
             library: ResumeItemsLibrary(mediaTypes: [.video]),
@@ -57,18 +74,12 @@ struct DefaultContentGroupProvider: ContentGroupProvider {
             posterSize: .medium,
             _viewContext: .isInResume
         )
-        #endif
 
         PosterGroup(
             library: NextUpLibrary()
         )
 
         if Defaults[.Customization.Home.showRecentlyAdded] {
-            #if os(tvOS)
-            CinematicRecentlyAddedContentGroup(
-                viewModel: cinematicSelectionContentGroup.viewModel
-            )
-            #else
             PosterGroup(
                 library: ItemLibrary(
                     parent: BaseItemDto(name: L10n.recentlyAdded),
@@ -79,8 +90,8 @@ struct DefaultContentGroupProvider: ContentGroupProvider {
                     )
                 )
             )
-            #endif
         }
+        #endif
 
         userViews
             .map(LatestInLibrary.init)
