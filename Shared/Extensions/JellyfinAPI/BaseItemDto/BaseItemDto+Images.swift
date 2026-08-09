@@ -97,10 +97,18 @@ extension BaseItemDto {
 
         guard let client = Container.shared.currentUserSession()?.client else { return nil }
 
+        // filling requires both dimensions to define the target aspect ratio,
+        // otherwise fall back to bounding the source within them
+        let shouldFill = (environment as? WithImageFillPreference)?.fill == true
+            && scaleWidth != nil
+            && scaleHeight != nil
+
         let parameters = Paths.GetItemImageParameters(
-            maxWidth: scaleWidth,
-            maxHeight: scaleHeight,
+            maxWidth: shouldFill ? nil : scaleWidth,
+            maxHeight: shouldFill ? nil : scaleHeight,
             quality: validQuality,
+            fillWidth: shouldFill ? scaleWidth : nil,
+            fillHeight: shouldFill ? scaleHeight : nil,
             tag: nil,
             format: type == .logo ? .png : nil,
             imageIndex: index

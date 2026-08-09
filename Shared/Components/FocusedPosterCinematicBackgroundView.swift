@@ -12,6 +12,15 @@ import SwiftUI
 
 struct FocusedPosterCinematicBackgroundView: View {
 
+    /// This backdrop is blurred, so request it at a fraction of the screen size: the same
+    /// 16:9 crop as the full-size backdrop, at a quarter of the pixels to decode.
+    private static var environment: AnyPoster.Environment {
+        .cinematicBackdrop(
+            width: CinematicBackdropLayout.width / 2,
+            height: CinematicBackdropLayout.height / 2
+        )
+    }
+
     @Default(.Customization.Library.cinematicBackground)
     private var isCinematicBackgroundEnabled
 
@@ -24,7 +33,7 @@ struct FocusedPosterCinematicBackgroundView: View {
                 item: focusedPoster,
                 debounce: 0.5
             ) { item in
-                ImageView(item?.landscapeImageSources(environment: .default) ?? [])
+                ImageView(item?.landscapeImageSources(environment: Self.environment) ?? [])
                     .failure {
                         EmptyView()
                     }

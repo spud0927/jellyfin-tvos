@@ -18,6 +18,16 @@ protocol WithParentImageSourcePreference {
     var useParent: Bool { get set }
 }
 
+/// A preference for how an image is fit to the requested dimensions.
+///
+/// By default the server bounds an image within `maxWidth`/`maxHeight`, preserving
+/// the source aspect ratio. When `fill` is `true` the server instead crops to exactly
+/// the requested dimensions, so images arrive at a known aspect ratio regardless of
+/// how the source artwork was cropped.
+protocol WithImageFillPreference {
+    var fill: Bool { get set }
+}
+
 struct ImageSourceOptions: WithImageSourceOptions {
 
     var maxWidth: CGFloat?

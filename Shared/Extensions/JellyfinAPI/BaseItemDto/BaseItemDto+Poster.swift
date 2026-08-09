@@ -14,11 +14,14 @@ import SwiftUI
 
 extension BaseItemDto: Poster {
 
-    struct Environment: WithDefaultValue, WithImageSourceOptions, WithParentImageSourcePreference, WithViewContext {
+    struct Environment: WithDefaultValue, WithImageFillPreference, WithImageSourceOptions, WithParentImageSourcePreference,
+        WithViewContext
+    {
 
         var maxWidth: CGFloat?
         var maxHeight: CGFloat?
         var quality: Int?
+        var fill: Bool = false
         var useParent: Bool = true
         var viewContext: ViewContext = .init()
 
