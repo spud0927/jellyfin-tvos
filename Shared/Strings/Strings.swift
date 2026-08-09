@@ -40,6 +40,8 @@ internal enum L10n {
   internal static let activityLog = L10n.tr("Localizable", "activityLog", fallback: "Activity log")
   /// Actor
   internal static let actor = L10n.tr("Localizable", "actor", fallback: "Actor")
+  /// Actors
+  internal static let actors = L10n.tr("Localizable", "actors", fallback: "Actors")
   /// Add
   internal static let add = L10n.tr("Localizable", "add", fallback: "Add")
   /// Add access schedule
@@ -1284,6 +1286,10 @@ internal enum L10n {
   internal static let random = L10n.tr("Localizable", "random", fallback: "Random")
   /// Random image
   internal static let randomImage = L10n.tr("Localizable", "randomImage", fallback: "Random image")
+  /// Random %@
+  internal static func randomWithString(_ p1: Any) -> String {
+    return L10n.tr("Localizable", "randomWithString", String(describing: p1), fallback: "Random %@")
+  }
   /// Rating
   internal static let rating = L10n.tr("Localizable", "rating", fallback: "Rating")
   /// Ratings
@@ -1478,6 +1484,8 @@ internal enum L10n {
   internal static let showUnwatched = L10n.tr("Localizable", "showUnwatched", fallback: "Show unwatched")
   /// Show watched
   internal static let showWatched = L10n.tr("Localizable", "showWatched", fallback: "Show watched")
+  /// Shuffle All
+  internal static let shuffleAll = L10n.tr("Localizable", "shuffleAll", fallback: "Shuffle All")
   /// Shutdown server
   internal static let shutdownServer = L10n.tr("Localizable", "shutdownServer", fallback: "Shutdown server")
   /// Are you sure you want to shutdown the server?
