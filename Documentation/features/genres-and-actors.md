@@ -10,8 +10,9 @@ Home · Genres · Actors · TV Shows · Movies · Settings
 in it. Selecting one opens a paged grid of everything in that genre, with the tvOS filter bar
 for sort and year.
 
-**Actors** shows everyone credited as an actor. Selecting one opens the person page Swiftfin
-already had — headshot, born / died / birthplace, then a filmography.
+**Actors** shows everyone whose acting credits include something that isn't a series.
+Selecting one opens the person page Swiftfin already had — headshot, born / died / birthplace,
+then a filmography.
 
 Actor detail needed no new code. A `.person` item already routes to `ItemView`, and
 `ItemContentGroupProvider` builds the filmography via
@@ -82,6 +83,26 @@ could claim the poster slot for a dozen unrelated genres.
 
 **Any future genre-, tag- or year-filtered screen must set `itemTypes` explicitly** rather than
 inherit `BaseItemKind.supportedCases`.
+
+### `/Persons` cannot filter by what a person appeared in
+
+Television casts dwarf film casts, so an unfiltered Actors grid is mostly people from one or
+two long-running shows. The endpoint filters by credit *role* (`personTypes`) and by a single
+item (`appearsInItemID`), and offers nothing for "appeared in a film".
+
+So `CreditedPeople` sweeps the items instead — the whole library at
+`includeItemTypes: [.movie, .musicVideo, .video]` with `fields: [.people]` — and the grid keeps
+only ids that sweep saw. Credits are matched on the same roles the library asked for: someone
+who *directed* a film but only *acted* in television is television-only as far as this grid is
+concerned.
+
+Two things worth knowing before changing it:
+
+- **It is cached for ten minutes**, the same as `ResolvedGenres` and for the same reason. The
+  sweep is the entire film library with its cast attached, which is far too much to pay for on
+  every visit to a tab that is otherwise one request.
+- **It fails open.** An empty result set is treated as "no filter" rather than "no actors", so a
+  request that fell over shows too many people rather than an empty grid.
 
 ### `MinimumFields` drags `mediaSources`
 
