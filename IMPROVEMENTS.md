@@ -113,11 +113,13 @@ the bar to hold focus, only that no supplement is presented, since focusing a su
 is what presents one; a jump pulls focus onto the slider as it goes in.
 
 Distances, the short-item ratio, and the clamp live in `VideoPlayerJumpDistance`, free of view
-state so they can be tested directly. The clamp stops a forward jump five seconds short of the
-end: at 30s upstream's behaviour of landing exactly on runtime was tolerable, but at five and
-ten minutes it trips end-of-file and advances the queue when the viewer only meant to skip
-ahead. `jumpBackward` on the VLC proxy had no floor at all and could hand VLC a negative
-target; it now clamps like `jumpForward` already did, on both platforms.
+state so they can be tested directly. A forward jump aimed into the last five seconds no longer
+lands short of them — it hands off to the queue and starts the next item immediately, reporting
+the one it left as finished so the server still records it watched. With nothing queued it falls
+back to stopping five seconds short and playing out, which is what every jump used to do: at 30s
+upstream's behaviour of landing exactly on runtime was tolerable, but at five and ten minutes it
+trips end-of-file unpredictably. `jumpBackward` on the VLC proxy had no floor at all and could
+hand VLC a negative target; it now clamps like `jumpForward` already did, on both platforms.
 
 **Up next card and skip pill hold their size.** Both sit in the same stack as the transport bar,
 and the card's poster was pinned in width only. `posterStyle` uses a `.fill` content mode, so its

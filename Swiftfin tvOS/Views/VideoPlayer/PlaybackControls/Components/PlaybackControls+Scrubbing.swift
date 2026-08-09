@@ -165,20 +165,37 @@ extension VideoPlayer.PlaybackControls {
             return
         }
 
+        // Captured because a work item outlives the item it was scheduled
+        // against. Now that a jump can itself advance the queue, the other
+        // axis's pending work can come due pointing at an episode already gone.
+        let scheduledItemID = manager.item.id
+
         let work = DispatchWorkItem { [weak manager, weak containerState] in
             guard let manager, let containerState else { return }
+            guard manager.item.id == scheduledItemID else { return }
 
             let signed = direction == .forward ? remaining : .zero - remaining
-            let offset = VideoPlayerJumpDistance.clamped(
+
+            switch VideoPlayerJumpDistance.resolve(
                 offset: signed,
                 from: manager.seconds,
                 runtime: manager.item.runtime
-            )
+            ) {
+            case let .seek(offset):
+                applyJump(offset, on: manager)
 
-            if offset > .zero {
-                manager.proxy?.jumpForward(offset)
-            } else if offset < .zero {
-                manager.proxy?.jumpBackward(.zero - offset)
+            case let .reachesEnd(clamped):
+                // The session is over and the item is gone, so nothing below
+                // applies — and writing the applied total would put it against
+                // a session that has just been reset.
+                if advancePastEnd(manager: manager, containerState: containerState) {
+                    return
+                }
+
+                // Nothing to advance to, or the viewer already said this should
+                // be the last one: land short of the end and play it out, which
+                // is what this jump has always done.
+                applyJump(clamped, on: manager)
             }
 
             // Recorded even when the clamp swallowed the seek, so a further
@@ -219,8 +236,9 @@ extension VideoPlayer.PlaybackControls {
     /// the work item outlives the item it was scheduled against — and on
     /// teardown.
     func cancelPendingJumps() {
-        cancelPendingJump(axis: .ladder)
-        cancelPendingJump(axis: .longJump)
+        cancelPendingWork(for: .ladder)
+        cancelPendingWork(for: .longJump)
+        containerState.endJumpSessions()
     }
 
     // MARK: - Per-axis accessors
@@ -272,4 +290,57 @@ extension VideoPlayer.PlaybackControls {
             pendingLongJumpWork = work
         }
     }
+}
+
+// MARK: - Jump execution
+
+// Free functions rather than methods: the jump work item weakly captures the
+// manager and container state and never captures the view, and that has to stay
+// true or a queued jump keeps a dead view alive.
+
+@MainActor
+private func applyJump(_ offset: Duration, on manager: MediaPlayerManager) {
+    if offset > .zero {
+        manager.proxy?.jumpForward(offset)
+    } else if offset < .zero {
+        manager.proxy?.jumpBackward(.zero - offset)
+    }
+}
+
+/// Advances the queue in place of a jump that ran off the end, reporting the
+/// outgoing item as finished. Returns whether it could.
+///
+/// `enableNextEpisodeAutoPlay` is deliberately not consulted: that setting
+/// governs advancing on its own at the end of an item, and a press is not that.
+/// Gating on it would leave a viewer who turned it off unable to ever seek past
+/// the end, which is the complaint this exists to fix.
+///
+/// `isAutoPlayCancelled` is honoured, because dismissing the up next card is a
+/// statement about this item rather than a standing preference — and falling
+/// back to playing the tail out still takes them to the end, then exits.
+@MainActor
+private func advancePastEnd(
+    manager: MediaPlayerManager,
+    containerState: VideoPlayerContainerState
+) -> Bool {
+    guard !manager.isStopping,
+          !manager.isAutoPlayCancelled,
+          manager.item.isLiveStream != true,
+          let runtime = manager.item.runtime,
+          let nextItem = manager.queue?.nextItem
+    else { return false }
+
+    // The tail was skipped on purpose, so the server has to hear what it would
+    // have heard had it played out. Without this the stop report carries the
+    // position the press came from and the item keeps a resume point.
+    manager.finishCurrentItem(at: runtime)
+
+    // Before the advance: the press accumulator would otherwise carry into the
+    // next item and start its ladder mid-climb.
+    containerState.endJumpSessions()
+    containerState.isPresentingUpNext = false
+
+    manager.playNewItem(provider: nextItem)
+
+    return true
 }

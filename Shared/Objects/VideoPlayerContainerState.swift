@@ -177,6 +177,18 @@ class VideoPlayerContainerState: ObservableObject {
     /// As above, for the up/down session.
     var appliedLongJump: Duration = .zero
 
+    /// Ends both jump sessions, so the next press starts a fresh ladder.
+    ///
+    /// Needed when the item changes under a session as well as on teardown: the
+    /// press accumulator outlives the item, so without this the first press on
+    /// the next episode escalates to wherever the last one left off.
+    func endJumpSessions() {
+        jumpProgressObserver.reset()
+        longJumpProgressObserver.reset()
+        appliedLadderJump = .zero
+        appliedLongJump = .zero
+    }
+
     /// Set to move focus into the supplement row without a press, which is how
     /// holding down reaches the supplements now that a tap seeks instead.
     @Published

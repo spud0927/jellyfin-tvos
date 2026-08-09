@@ -117,6 +117,10 @@ final class MediaPlayerManager: ViewModel {
                 seconds = playbackItem.baseItem.startSeconds ?? .zero
                 playbackItem.manager = self
                 isAutoPlayCancelled = false
+                // Safe to clear here: `$playbackItem` publishes on `willSet`, so
+                // the progress observer has already read the override and sent
+                // the outgoing item's stop report by the time this runs.
+                stopReportPosition = nil
                 setSupplements()
 
                 logger.info(
@@ -148,6 +152,21 @@ final class MediaPlayerManager: ViewModel {
     /// Cleared for each new item.
     @Published
     var isAutoPlayCancelled = false
+
+    /// Position to report for the current item when playback moves off it, in
+    /// place of wherever the player actually was.
+    ///
+    /// Set when a jump runs off the end and the queue advances early. The tail
+    /// was skipped deliberately, so the server has to hear that the item
+    /// finished — reported from where the seek stopped, it saves a resume point
+    /// and leaves the episode sitting in Continue Watching. Cleared per item.
+    private(set) var stopReportPosition: Duration?
+
+    /// Report the current item as having reached `position` when it is left
+    /// behind, rather than the position playback actually stopped at.
+    func finishCurrentItem(at position: Duration) {
+        stopReportPosition = position
+    }
 
     @Published
     private(set) var playbackRequestStatus: PlaybackRequestStatus = .playing
@@ -317,6 +336,11 @@ final class MediaPlayerManager: ViewModel {
                 ]
             )
         }
+
+        // A provider that failed never became the new item, so nothing cleared
+        // the override an early advance set. Left standing it would be spent on
+        // whichever item stops next.
+        stopReportPosition = nil
 
         proxy?.stop()
         Container.shared.mediaPlayerManagerPublisher().send(nil)

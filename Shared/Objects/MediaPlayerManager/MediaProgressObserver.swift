@@ -79,7 +79,10 @@ class MediaProgressObserver: ViewModel, MediaPlayerObserver {
 
     private func endPlaybackSession() {
         guard let item else { return }
-        sendStopReport(for: item, seconds: manager?.seconds)
+        // The manager can override the reported position when the tail of an
+        // item was skipped deliberately, so the server records it as finished
+        // rather than saving a resume point where the viewer jumped from.
+        sendStopReport(for: item, seconds: manager?.stopReportPosition ?? manager?.seconds)
         stopEncoding(for: item)
     }
 
