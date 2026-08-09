@@ -15,6 +15,14 @@ struct SwiftfinApp: App {
         Self.configure()
 
         UINavigationBar.appearance().titleTextAttributes = [.foregroundColor: UIColor.label]
+
+        // the cinematic backdrop runs under the tab bar, so let it show through rather
+        // than sit behind an opaque strip
+        let transparentTabBar = UITabBarAppearance()
+        transparentTabBar.configureWithTransparentBackground()
+
+        UITabBar.appearance().standardAppearance = transparentTabBar
+        UITabBar.appearance().scrollEdgeAppearance = transparentTabBar
     }
 
     var body: some Scene {

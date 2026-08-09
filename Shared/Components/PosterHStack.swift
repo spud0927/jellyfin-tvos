@@ -31,8 +31,20 @@ struct PosterHStack<
 
     private var layout: CollectionHStackLayout {
         #if os(tvOS)
-        .grid(
-            columns: displayType == .landscape ? 5 : 7,
+        // columns set the card width, which in turn sets how tall the card needs to be to
+        // show its whole frame: the artwork fills its cell, so a row asking for medium
+        // landscape posters gets fewer, wider cards rather than a taller crop
+        let columns: CGFloat = switch (displayType, size) {
+        case (.landscape, .medium):
+            4
+        case (.landscape, _):
+            5
+        default:
+            7
+        }
+
+        return .grid(
+            columns: columns,
             rows: 1,
             columnTrailingInset: 0
         )

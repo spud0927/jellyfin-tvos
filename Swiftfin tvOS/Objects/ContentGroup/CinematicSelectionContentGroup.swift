@@ -78,16 +78,17 @@ struct CinematicSelectionContentGroup: ContentGroup {
             CinematicItemSelector(
                 items: items
             ) { item in
-                router.route(to: .item(item: item))
+                if item.selectionStartsPlayback {
+                    item.play(router: router)
+                } else {
+                    router.route(to: .item(item: item))
+                }
             } topContent: { item in
+                // no title fallback: an item without a logo shows nothing rather than
+                // switching typographic treatment partway through the row
                 ImageView(itemSelectorImageSource(for: item))
                     .placeholder { _ in
                         EmptyView()
-                    }
-                    .failure {
-                        Text(item.displayTitle)
-                            .font(.largeTitle)
-                            .fontWeight(.semibold)
                     }
                     .edgePadding(.leading)
                     .aspectRatio(contentMode: .fit)

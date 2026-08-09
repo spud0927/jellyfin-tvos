@@ -9,6 +9,24 @@
 import JellyfinAPI
 import SwiftUI
 
+/// Backdrops are requested at a fixed size rather than the measured frame so that every
+/// item resolves to the same URL for the whole session: the frame is the tvOS screen in
+/// practice, and a stable URL keeps the image cache warm instead of refetching whenever
+/// layout reports a slightly different size.
+enum CinematicBackdropLayout {
+
+    static let width: CGFloat = 1920
+    static let height: CGFloat = 1080
+
+    static var size: CGSize {
+        CGSize(width: width, height: height)
+    }
+
+    static var environment: AnyPoster.Environment {
+        .cinematicBackdrop(width: width, height: height)
+    }
+}
+
 struct CinematicItemSelector<Item: Poster, TopContent: View>: View {
 
     @Environment(\.frameForParentView)
@@ -55,7 +73,11 @@ struct CinematicItemSelector<Item: Poster, TopContent: View>: View {
     }
 
     var body: some View {
-        CinematicContentGroupContainer {
+        // The row's bottom sits `bottomInset` above the viewport's bottom edge, and the
+        // next row shows `bottomInset` minus `ContentGroupVStack`'s group spacing of
+        // itself. Lowering this drops the row and costs peek one for one; 0 is the floor,
+        // where the row reaches the viewport edge and scrolling collapses the tab bar.
+        CinematicContentGroupContainer(bottomInset: 100) {
             VStack(alignment: .leading, spacing: 10) {
 
                 if let selectedItem {
@@ -65,6 +87,11 @@ struct CinematicItemSelector<Item: Poster, TopContent: View>: View {
                 }
 
                 // TODO: fix intrinsic content sizing without frame
+                //
+                // This is the row's cell height, not padding around it: `rows: 1` divides
+                // it straight into the cell, and the artwork fills whatever cell it gets.
+                // Track it to `cardWidth / 1.77 + label` — taller crops the frame away,
+                // shorter clips the labels. Four columns puts the card at 420pt wide.
                 PosterHStack(
                     elements: items,
                     displayType: .landscape,
@@ -72,7 +99,7 @@ struct CinematicItemSelector<Item: Poster, TopContent: View>: View {
                 ) { item, _ in
                     action(item)
                 }
-                .frame(height: 400)
+                .frame(height: 300)
             }
         }
         .background(alignment: .top) {
@@ -80,11 +107,12 @@ struct CinematicItemSelector<Item: Poster, TopContent: View>: View {
                 item: resolvedSelectedPoster,
                 debounce: 0.5
             ) { item in
-                ImageView(item?.landscapeImageSources(environment: .default) ?? [])
-                    .failure {
-                        EmptyView()
-                    }
-                    .aspectRatio(contentMode: .fill)
+                CinematicBackdropView(
+                    item?.landscapeImageSources(
+                        environment: CinematicBackdropLayout.environment
+                    ) ?? [],
+                    targetSize: CinematicBackdropLayout.size
+                )
             }
             .overlay {
                 Color.black

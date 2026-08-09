@@ -13,12 +13,11 @@ struct ContentGroupVStack: View {
     let groups: [any ContentGroup]
     var focusedGroupID: FocusState<String?>.Binding?
 
+    /// tvOS used to space groups 60pt apart. That gap is the only slack between the
+    /// cinematic row and the row peeking below it, so it was narrowed to buy the
+    /// cinematic row room to sit lower without eating into the peek.
     private var spacing: CGFloat {
-        #if os(tvOS)
-        60
-        #else
         20
-        #endif
     }
 
     @ViewBuilder
