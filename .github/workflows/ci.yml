@@ -48,7 +48,13 @@ jobs:
           restore-keys: ${{ runner.os }}-carthage-
 
       - name: Update Carthage
-        run: carthage update --use-xcframeworks --cache-builds
+        uses: nick-fields/retry@v2
+        with:
+          max_attempts: 3
+          retry_wait_seconds: 30
+          retry_on: error
+          timeout_minutes: 15
+          command: carthage update --use-xcframeworks --cache-builds
 
       # FIXME: caches would keep failed compiles?
 
