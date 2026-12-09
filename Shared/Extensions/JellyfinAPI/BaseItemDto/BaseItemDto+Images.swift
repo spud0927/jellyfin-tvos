@@ -109,7 +109,10 @@ extension BaseItemDto {
             quality: validQuality,
             fillWidth: shouldFill ? scaleWidth : nil,
             fillHeight: shouldFill ? scaleHeight : nil,
-            tag: nil,
+            // The tag versions the URL: without it, a replaced image keeps the same URL
+            // and therefore the same cache key, so a stale cached copy is served forever.
+            // Only this item's own tags are known here, so another item's image goes untagged.
+            tag: itemID == id && index == nil ? imageTag(for: type) : nil,
             format: type == .logo ? .png : nil,
             imageIndex: index
         )
