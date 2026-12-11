@@ -93,40 +93,66 @@ struct GenresLibrary: PagingLibrary {
             genre.name.map { posterItems[$0] == nil } ?? false
         }
 
-        for (name, item) in await newestItems(inGenres: missing, userSession: userSession) {
+        let lookups = await newestItems(inGenres: missing, userSession: userSession)
+
+        for (name, item) in lookups.found {
             posterItems[name] = item
         }
 
-        return genres.map { genre in
-            GenreLibraryElement(
-                genre: genre,
-                posterItem: genre.name.flatMap { posterItems[$0] }
-            )
-        }
+        // The genre list counts every item type, so it also carries genres no film or
+        // show holds: ones left only on episodes or box sets, and orphans left behind
+        // when an item's genres are rewritten. Those open onto an empty grid with a
+        // blank tile, so drop them - but only on a confirmed empty answer, never on a
+        // failed lookup.
+        return genres
+            .filter { genre in
+                genre.name.map { !lookups.empty.contains($0) } ?? true
+            }
+            .map { genre in
+                GenreLibraryElement(
+                    genre: genre,
+                    posterItem: genre.name.flatMap { posterItems[$0] }
+                )
+            }
     }
 
     private func newestItems(
         inGenres genres: [BaseItemDto],
         userSession: UserSession
-    ) async -> [String: BaseItemDto] {
-        guard genres.isNotEmpty else { return [:] }
+    ) async -> (found: [String: BaseItemDto], empty: Set<String>) {
+        guard genres.isNotEmpty else { return ([:], []) }
 
-        return await withTaskGroup(of: (String, BaseItemDto?).self) { group in
+        // Outer nil: the lookup failed. Inner nil: the server answered, and nothing matched.
+        return await withTaskGroup(of: (String, BaseItemDto??).self) { group in
             for genre in genres {
                 guard let name = genre.name else { continue }
 
+                // Not `try?`: it flattens the optional and would read a failure as empty.
                 group.addTask {
-                    await (name, try? newestItem(inGenre: name, userSession: userSession))
+                    do {
+                        let item = try await newestItem(inGenre: name, userSession: userSession)
+                        return (name, .some(item))
+                    } catch {
+                        return (name, .none)
+                    }
                 }
             }
 
             var found: [String: BaseItemDto] = [:]
+            var empty: Set<String> = []
 
-            for await (name, item) in group {
-                found[name] = item
+            for await (name, result) in group {
+                switch result {
+                case let .some(.some(item)):
+                    found[name] = item
+                case .some(.none):
+                    empty.insert(name)
+                case .none:
+                    break
+                }
             }
 
-            return found
+            return (found, empty)
         }
     }
 
