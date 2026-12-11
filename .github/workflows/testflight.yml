@@ -76,7 +76,7 @@ jobs:
   test_build:
     name: Build and upload to TestFlight
     needs: resolve_platform
-    runs-on: macos-15
+    runs-on: macos-26
     strategy:
       matrix: ${{ fromJSON(needs.resolve_platform.outputs.matrix) }}
     env:
